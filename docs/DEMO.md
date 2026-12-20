@@ -1,8 +1,10 @@
 # Demo video
 
+**Watch it:** https://youtu.be/U3MLqsCnYlI
+
 About 80 seconds, 1920×1080. Car screen (Android Auto Desktop Head Unit) on the left, the phone on the right, with captions, narration in the phone's Google voice, and music. Recorded live on 19 Dec 2026 in Akure, Nigeria. No car was used.
 
-Build it with `python video/fire.py` and then `python video/build.py`, from the `video/` folder. The raw takes are not in this repository.
+To rebuild it, run `python fire.py` and then `python build.py` inside the `video/` folder. The raw takes are not in this repository.
 
 | Time | Part | What is on screen |
 |---|---|---|

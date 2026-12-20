@@ -1,6 +1,6 @@
 # Decisions
 
-1. **Wildcard track, Desktop Head Unit on a real phone.** No car is available. The rules allow it, and the video will say exactly what the setup is.
+1. **Wildcard track, Desktop Head Unit on a real phone.** No car is available. The rules allow it, and the video says exactly what the setup is.
 2. **Official parser, not a port.** The car uses `com.openui:openui-lang:1.3.0` from Maven Central; the server uses `@openuidev/lang-core` 1.3.1. One library definition feeds both.
 3. **Car App Library templates, not Compose.** Android Auto doesn't allow custom drawing, so OpenUI compiles to templates. This follows the precedent of OpenUI Channels.
 4. **The safety compiler is code in a pure-JVM module.** It can be unit-tested and gives the same result every time. The model can't get around it.

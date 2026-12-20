@@ -7,7 +7,7 @@
 - `server`: Nebius intent and streaming; the Monid client (discover, inspect, run, poll, budget, cache, in-flight sharing); tool memory and price-first choice; the place normaliser and its checks; "on the way" ranking; prefetch; the Rest fallback; SSE; labelled sample mode. 27/27 tests pass.
 
 ## Checked live on the head unit (19 Dec 2026)
-Driven on Google's Desktop Head Unit from a Samsung S22 Ultra, with real keys, near Akure, Nigeria. Screenshots are in `docs/shots/`.
+Driven on Google's Desktop Head Unit from a Samsung Galaxy S22 Ultra (Android 16, Android Auto 18.1), with real keys, near Akure, Nigeria. Screenshots are in `docs/shots/`.
 
 | What | Result |
 |---|---|
@@ -43,5 +43,7 @@ Driven on Google's Desktop Head Unit from a Samsung S22 Ultra, with real keys, n
 ## Not tested live
 - A real car.
 
-## Next
-- Demo video, hosting the server and submitting: each needs the owner's approval.
+## Submitted (20 Dec 2026)
+- Demo video: https://youtu.be/U3MLqsCnYlI
+- Entered on burnthechat.com in the Wildcard track, with Best Use of Monid and Leaderboard, and shared publicly on X.
+- The server is not hosted online: the demo runs the server on the laptop, reached by the phone through `adb reverse`.
