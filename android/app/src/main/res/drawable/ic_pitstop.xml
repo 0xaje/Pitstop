@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pitstop mark: a map pin whose head is a pause sign — "stop here". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FF5A1F" android:pathData="M24,3C15.7,3 9,9.7 9,18c0,11.2 15,27 15,27s15,-15.8 15,-27C39,9.7 32.3,3 24,3z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M19,11h3.5v14H19zM25.5,11H29v14h-3.5z"/>
+</vector>

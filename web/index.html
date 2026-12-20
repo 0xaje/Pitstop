@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitstop · Ask the car, get a screen you can tap</title>
+<meta name="description" content="Pitstop is an Android Auto assistant. The model answers in OpenUI Lang, live places come from Monid, and a safety compiler written in code decides what the driver sees.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FF5A1F' d='M24 3C15.7 3 9 9.7 9 18c0 11.2 15 27 15 27s15-15.8 15-27C39 9.7 32.3 3 24 3z'/%3E%3Cpath fill='%23fff' d='M19 11h3.5v14H19zM25.5 11H29v14h-3.5z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #14120f; --panel: #1d1a16; --line: #2e2a24; --ink: #f4f1ea; --dim: #9a958b;
+    --accent: #ff5a1f; --ok: #9be37b; --monid: #7cc4ff; --model: #c9a7ff; --bad: #ff6b6b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; font-size: 18px; text-decoration: none; }
+  .brand svg { width: 26px; height: 26px; }
+  nav a { color: var(--dim); text-decoration: none; margin-left: 22px; font-size: 14px; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { padding: 56px 0 28px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow { color: var(--accent); font: 600 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  h1 { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.02; letter-spacing: -0.035em; margin: 16px 0 18px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--dim); font-size: 18px; max-width: 34em; margin: 0 0 26px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1a0c05; }
+  .btn:hover { filter: brightness(1.08); }
+
+  /* The live demo: OpenUI Lang streaming in, the car screen building, the compiler deciding. */
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: 0 30px 80px -30px #000; }
+  .car { background: #0b0b0b; border-radius: 12px; min-height: 236px; padding: 14px 16px; position: relative; overflow: hidden; font-size: 13px; }
+  .car .bar { display: flex; align-items: center; gap: 10px; color: #e8e8e8; font-size: 15px; margin-bottom: 8px; }
+  .car .bar .state { margin-left: auto; font: 600 11px var(--mono); padding: 3px 8px; border-radius: 999px; background: #1f2a1a; color: var(--ok); }
+  .car .bar .state.moving { background: #2a1a14; color: var(--accent); }
+  .car .rows { display: grid; gap: 6px; }
+  .car .row { display: flex; gap: 10px; align-items: center; background: #1a1a1a; border-radius: 8px; padding: 7px 10px; opacity: 0; transform: translateY(6px); transition: all .35s ease; }
+  .car .row.in { opacity: 1; transform: none; }
+  .car .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #1a0c05; font: 700 11px var(--mono); display: grid; place-items: center; flex: none; }
+  .car .t { color: #f1f1f1; font-weight: 600; }
+  .car .s { color: #a9a9a9; font-size: 12px; }
+  .car .loading { color: #8a8a8a; font-size: 13px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .pane { background: #12100d; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 150px; font: 12px/1.55 var(--mono); overflow: hidden; }
+  .pane h4 { margin: 0 0 6px; font: 600 10px var(--mono); letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .code { color: #e7dfcf; white-space: pre-wrap; word-break: break-word; }
+  .code .caret { display: inline-block; width: 7px; height: 13px; background: var(--accent); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .log div { opacity: 0; transition: opacity .3s; margin-bottom: 3px; }
+  .log div.in { opacity: 1; }
+  .k-monid { color: var(--monid); } .k-model { color: var(--model); } .k-rule { color: var(--ok); } .k-drop { color: var(--bad); }
+  .caption { color: var(--dim); font-size: 12px; margin: 10px 4px 0; }
+
+  section { padding: 72px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.025em; line-height: 1.1; margin: 0 0 14px; }
+  .sub { color: var(--dim); max-width: 40em; margin: 0 0 36px; font-size: 17px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: step; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; position: relative; }
+  .step::before { counter-increment: step; content: "0" counter(step); font: 600 12px var(--mono); color: var(--accent); }
+  .step h3 { margin: 10px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+  .step p { margin: 0; color: var(--dim); font-size: 14.5px; }
+  .step code, .rules code, p code { font: 12.5px var(--mono); background: #26221c; padding: 1px 6px; border-radius: 5px; color: #f0e6d6; }
+  .tag { display: inline-block; margin-top: 12px; font: 600 11px var(--mono); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+
+  .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; }
+  .rule { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rule b { font: 600 13px var(--mono); color: var(--ok); }
+  .rule span { color: #d8d2c6; font-size: 15px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 19px; }
+  .card p, .card li { color: var(--dim); font-size: 15px; }
+  .card ul { margin: 10px 0 0; padding-left: 18px; }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .shots figure { margin: 0; }
+  .shots figcaption { color: var(--dim); font-size: 14px; margin-top: 10px; }
+  .shots.four { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 900px) { .shots, .shots.four { grid-template-columns: 1fr; } .shots figure { grid-column: auto !important; } }
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); }
+  footer a { color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .hero, .two { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr 1fr; }
+    .rules { grid-template-columns: 1fr; }
+    nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FF5A1F" d="M24 3C15.7 3 9 9.7 9 18c0 11.2 15 27 15 27s15-15.8 15-27C39 9.7 32.3 3 24 3z"/><path fill="#fff" d="M19 11h3.5v14H19zM25.5 11H29v14h-3.5z"/></svg>
+      Pitstop
+    </a>
+    <nav><a href="#how">How it works</a><a href="#live">Live</a><a href="#drive">Voice</a><a href="#safety">Safety rules</a><a href="#honest">Honest limits</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Android Auto · OpenUI · Monid · Nebius</div>
+      <h1>Ask the car,<br>get a screen <em>you can tap.</em></h1>
+      <p class="lede">Pitstop finds your next stop (food, coffee, a charger, fuel, a rest) and answers with a real Android Auto screen. The model writes the screen in OpenUI Lang. <strong>Code decides what the driver may see.</strong> Every place and number comes from live data, never from the model.</p>
+      <div class="cta">
+        <a class="btn primary" href="#how">See how it works</a>
+        <a class="btn" href="#safety">The ten safety rules</a>
+      </div>
+    </div>
+
+    <div class="demo" aria-label="Animated illustration of one answer streaming into the car">
+      <div class="car">
+        <div class="bar"><span id="title">Finding stops…</span><span class="state" id="state">PARKED</span></div>
+        <div class="rows" id="rows"><div class="loading" id="loading">Searching live maps…</div></div>
+      </div>
+      <div class="split">
+        <div class="pane"><h4>Model · OpenUI Lang</h4><div class="code" id="code"></div></div>
+        <div class="pane"><h4>Evidence</h4><div class="log" id="log"></div></div>
+      </div>
+      <p class="caption">An illustration of one answer, with example places. In the app, every row and number comes from a live Monid result.</p>
+    </div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>One question, four steps.</h2>
+    <p class="sub">A car screen isn't a chat window. Android Auto allows only fixed templates, a handful of rows while moving, and a limited refresh rate. Pitstop is built around those limits.</p>
+    <div class="flow">
+      <div class="step"><h3>Understand</h3><p>Nebius Token Factory turns the ask into one or two place searches, as JSON checked by a schema.</p><span class="tag">Nebius</span></div>
+      <div class="step"><h3>Find live places</h3><p>Monid <code>discover</code> finds a map tool, Pitstop keeps only allowlisted ones under a cost cap, <code>inspect</code> reads its inputs, and <code>run</code> searches around you.</p><span class="tag">Monid</span></div>
+      <div class="step"><h3>Write the screen</h3><p>The model streams OpenUI Lang that places stops by id only: <code>StopRow("s2")</code>. Names, distances and ratings are filled in by the app.</p><span class="tag">OpenUI Lang</span></div>
+      <div class="step"><h3>Compile for the car</h3><p>The official OpenUI Kotlin parser reads each chunk, and the safety compiler turns it into Android Auto templates, at most once a second.</p><span class="tag">Car App Library</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="live">
+  <div class="wrap">
+    <h2>Running live, on a real phone.</h2>
+    <p class="sub">Captured from Google's Desktop Head Unit, driven by a Samsung phone running Android Auto, with live Google Maps data through Monid. Akure, Nigeria, 19 December 2026.</p>
+    <div class="shots">
+      <figure><img class="shot" src="shots/live-lunch-and-charge.png" alt="Car screen listing lunch stops and an EV charger with distance and rating" loading="lazy"><figcaption>"Lunch and a charge on the way": one ask, two Monid searches, one list. Distances, ratings and review counts come from the data; the short reasons come from the model.</figcaption></figure>
+      <figure><img class="shot" src="shots/live-detail-parked.png" alt="Parked detail pane with address, closing time, Navigate and Call" loading="lazy"><figcaption>Parked: the full detail, with Navigate and Call built from the stop's own data.</figcaption></figure>
+      <figure><img class="shot" src="shots/detail-moving-car-speed.png" alt="Moving detail pane showing one data line, Park to see details, and Navigate" loading="lazy"><figcaption>Moving, from the head unit's own speed sensor: rule R5 cuts the same pane down to one line and Navigate. It expands again at speed zero.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="drive">
+  <div class="wrap">
+    <h2>Say it, hear it, tap once.</h2>
+    <p class="sub">Tap a tile or press the car's mic and say what you need. Pitstop reads a short answer aloud, built by code from the same data as the screen, so it never says a number the screen doesn't show.</p>
+    <div class="shots">
+      <figure><img class="shot" src="shots/tile-fuel.png" alt="Fuel stops list with distance, rating and a short reason" loading="lazy"><figcaption>Fuel, after the background fetch: the nearest stops showed 0.2 s after the tap, and the model's version replaced them about two seconds later.</figcaption></figure>
+      <figure><img class="shot" src="shots/tile-rest.png" alt="Rest list of petrol stations with wheelchair accessible restrooms" loading="lazy"><figcaption>Rest: the restroom detail comes from the map data. If no rest stop is found, Pitstop searches hotels and the list says so.</figcaption></figure>
+      <figure><img class="shot" src="shots/night-fuel.png" alt="The same fuel list in the car's night theme" loading="lazy"><figcaption>Night: Pitstop uses the car's own templates, so it follows the car's night theme.</figcaption></figure>
+    </div>
+    <div class="shots" style="margin-top:18px">
+      <figure style="grid-column: span 2"><img class="shot" src="shots/wide-food.png" alt="Wide 1280 by 720 car screen with the Pitstop food list beside Google Maps" loading="lazy"><figcaption>A wide 1280×720 screen, beside navigation. Voice: the car's mic turned the spoken test phrase into exactly "find me a quiet coffee shop nearby".</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="problems">
+  <div class="wrap">
+    <h2>When something goes wrong, it says so plainly.</h2>
+    <p class="sub">Each problem gets its own screen. Try again appears only when trying again can help. Nothing made-up is ever shown in place of live data.</p>
+    <div class="shots four">
+      <figure><img class="shot" src="shots/state-offline.png" alt="Can't reach Pitstop screen" loading="lazy"><figcaption>No connection.</figcaption></figure>
+      <figure><img class="shot" src="shots/state-monid-unreachable.png" alt="Live maps unreachable screen" loading="lazy"><figcaption>Monid can't be reached.</figcaption></figure>
+      <figure><img class="shot" src="shots/state-timeout.png" alt="Search took too long screen with a Try again button" loading="lazy"><figcaption>A search that runs too long stops at 30 seconds, with Try again.</figcaption></figure>
+      <figure><img class="shot" src="shots/state-over-budget.png" alt="Over the search budget screen without a retry button" loading="lazy"><figcaption>A search would cost more than allowed: refused before Monid is called.</figcaption></figure>
+      <figure><img class="shot" src="shots/state-no-location.png" alt="Location is off screen with an Allow location button" loading="lazy"><figcaption>Location off, with an Allow location button.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <h2>The model chooses. Code decides.</h2>
+    <p class="sub">A deterministic compiler sits between the model and the driver. Each rule has a test, and every time a rule changes an answer, the change is logged on the phone.</p>
+    <div class="rules">
+      <div class="rule"><b>R1</b><span>Rows beyond the host's limit are dropped, and never more than five while moving.</span></div>
+      <div class="rule"><b>R2</b><span>A stop id that isn't in the live data is dropped. The model can't invent places.</span></div>
+      <div class="rule"><b>R3</b><span>Text the model wrote may not contain digits. Numbers come only from data.</span></div>
+      <div class="rule"><b>R4</b><span>Text is trimmed harder while the car is moving.</span></div>
+      <div class="rule"><b>R5</b><span>Full detail only while parked. Moving shows one row and "Park to see details".</span></div>
+      <div class="rule"><b>R6</b><span>A highlight that isn't in the stop's own data is dropped.</span></div>
+      <div class="rule"><b>R7</b><span>A component the car can't place safely is dropped.</span></div>
+      <div class="rule"><b>R8</b><span>Each stop is listed once.</span></div>
+      <div class="rule"><b>R9</b><span>When nothing is safe to show, the driver gets a plain notice instead.</span></div>
+      <div class="rule"><b>R10</b><span>Navigate and call are built from data. No phone number means no call button.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <div class="card">
+      <h3>One vocabulary, shared</h3>
+      <p>A single component library defines <code>Screen</code>, <code>StopList</code>, <code>StopRow</code>, <code>StopDetail</code>, <code>Categories</code> and <code>Notice</code>. It produces both the model's system prompt and the spec the car loads into <code>com.openui:openui-lang</code>, so the model and the car can never drift apart.</p>
+    </div>
+    <div class="card">
+      <h3>Evidence on the phone</h3>
+      <p>The car shows the answer. The phone shows how it was made:</p>
+      <ul>
+        <li>each Monid call, with the tool chosen and what it cost</li>
+        <li>the OpenUI Lang the model wrote</li>
+        <li>every safety rule applied to that answer</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="honest">
+  <div class="wrap two">
+    <div class="card">
+      <h3>Honest limits</h3>
+      <ul>
+        <li>Built and tested on Google's Desktop Head Unit driven by a real phone, not in a car.</li>
+        <li>Driving state comes from the car's speed sensor, otherwise the phone's GPS. A demo can simulate driving; it's always labelled, and it can only make Pitstop stricter.</li>
+        <li>Call was tested in airplane mode, so no real business was rung: it opens the car's dialler with the stop's number.</li>
+        <li>With no API keys, Pitstop runs on sample data that is labelled "Sample data" on every screen.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Built on</h3>
+      <ul>
+        <li><a href="https://github.com/thesysdev/openui">OpenUI</a>: lang-core and the Kotlin parser. Rendering onto fixed templates follows OpenUI's own Channels renderer.</li>
+        <li><a href="https://monid.ai">Monid</a>: tool discovery and cost-capped runs.</li>
+        <li><a href="https://tokenfactory.nebius.com">Nebius Token Factory</a>: the model.</li>
+        <li><a href="https://developer.android.com/training/cars">Android for Cars App Library</a>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer>Pitstop · built for Burn The Chat 2026 · Wildcard track. Category icons: Material Symbols (Apache 2.0).</footer></div>
+
+<script>
+// Illustration only: plays one answer through the pipeline with example places.
+const stops = {
+  s1: { name: "Example Kitchen", line: "4 min · 1.2 km · ★4.5 (120)" },
+  s2: { name: "Example Fast Charge", line: "6 min · 2.0 km" },
+  s3: { name: "Example Grill", line: "9 min · 3.1 km · ★4.2 (64)" },
+};
+const program = [
+  { code: 'root = Screen(list)\n' },
+  { code: 'list = StopList("Lunch and a charge", [a, b, c, d])\n', title: "Lunch and a charge" },
+  { code: 'a = StopRow("s1", "kids\' menu")\n', row: ["s1", "kids' menu"] },
+  { code: 'b = StopRow("s2", "fast charger")\n', row: ["s2", "fast charger"] },
+  { code: 'c = StopRow("s9", "great views")\n', log: ["k-drop", "R2 s9: not in the live data, dropped"] },
+  { code: 'd = StopRow("s3", "only 2 min away")\n', row: ["s3", null], log: ["k-rule", 'R3 reason for s3: "only 2 min away" dropped'] },
+];
+const pre = [
+  ["k-model", "intent → food + EV charging"],
+  ["k-monid", "discover → map search tools"],
+  ["k-monid", "run → places near you"],
+];
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function log(cls, text) {
+  const d = document.createElement("div"); d.className = cls; d.textContent = text; $("log").appendChild(d);
+  requestAnimationFrame(() => d.classList.add("in"));
+  while ($("log").children.length > 7) $("log").firstChild.remove();
+}
+async function type(text) {
+  const code = $("code");
+  for (const ch of text) { code.firstChild ? code.firstChild.textContent += ch : null; await sleep(14); }
+}
+async function play() {
+  $("code").innerHTML = '<span></span><span class="caret"></span>';
+  $("log").innerHTML = ""; $("rows").innerHTML = '<div class="loading">Searching live maps…</div>';
+  $("title").textContent = "Finding stops…"; $("state").textContent = "PARKED"; $("state").className = "state";
+  for (const [c, t] of pre) { log(c, t); await sleep(650); }
+  let n = 0;
+  for (const s of program) {
+    await type(s.code);
+    if (s.title) { $("title").textContent = s.title; $("rows").innerHTML = ""; }
+    if (s.row) {
+      const st = stops[s.row[0]]; n++;
+      const el = document.createElement("div"); el.className = "row";
+      el.innerHTML = `<span class="pin">${n}</span><div><div class="t"></div><div class="s"></div>${s.row[1] ? '<div class="s r"></div>' : ""}</div>`;
+      el.querySelector(".t").textContent = st.name;
+      el.querySelector(".s").textContent = st.line;
+      if (s.row[1]) el.querySelector(".r").textContent = s.row[1];
+      $("rows").appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
+    }
+    if (s.log) log(s.log[0], s.log[1]);
+    await sleep(380);
+  }
+  log("k-rule", "compiled · 3 rows · redraws ≤ 1/s");
+  await sleep(2200);
+  $("state").textContent = "MOVING"; $("state").className = "state moving";
+  log("k-rule", "R5/R4 moving: shorter text, detail locked");
+  document.querySelectorAll(".car .r").forEach((r) => (r.textContent = r.textContent.slice(0, 12)));
+  await sleep(3600);
+  play();
+}
+play();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+n1|In a car, you can't read paragraphs. And assistants often guess, or tell you they found nothing.
+n2|This is Pitstop. Ask the car for a stop, and get a screen you can tap.
+n3|A real test, in Akure, Nigeria. Asked for an EV charger, a general assistant found nothing, even after a broader search.
+n4|Pitstop, asked the same question, found four chargers, and read the answer aloud.
+n5|Here's how. Monid brings live places. The model writes the screen in OpenUI Lang. And a safety compiler, written in code, decides what a driver may see.
+n6|Parked, you get the full details. Moving, the same screen drops to one line, and Navigate.
+n7|Tiles answer in about two seconds. One tap, and Maps takes you there.
+n8|And when something fails, Pitstop says so, plainly.
+n9|Pitstop. Ask the car, get a screen you can tap. Built with OpenUI, Monid and Nebius.

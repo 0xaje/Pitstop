@@ -1,0 +1,244 @@
+{
+  "root": "Screen",
+  "components": {
+    "Screen": {
+      "signature": "Screen(answer: StopList | StopDetail | Categories | Notice)",
+      "description": "The one car screen you answer with. It holds exactly one answer component."
+    },
+    "StopList": {
+      "signature": "StopList(title: string, rows: StopRow[])",
+      "description": "A list of stops, best first. Use for any comparison. The app caps the rows to what is safe for the driver."
+    },
+    "StopRow": {
+      "signature": "StopRow(stop: string, reason?: string, primary?: \"navigate\" | \"call\" | \"details\")",
+      "description": "One stop in a list. The app fills in its name, distance, price, rating and source from live data. reason is at most four plain words on why it fits, with no digits (for example \"kids' menu, charger\")."
+    },
+    "StopDetail": {
+      "signature": "StopDetail(stop: string, highlights?: string[])",
+      "description": "Full detail for one stop: highlights from its menu or reviews. Only shown when the car is parked; while moving the app shows a short row instead."
+    },
+    "Categories": {
+      "signature": "Categories(title: string, items: Category[])",
+      "description": "A grid of stop categories, when the driver's request is too vague to search yet."
+    },
+    "Category": {
+      "signature": "Category(kind: \"food\" | \"coffee\" | \"charge\" | \"fuel\" | \"rest\" | \"groceries\")",
+      "description": "One tile in a category grid."
+    },
+    "Notice": {
+      "signature": "Notice(title: string, text: string)",
+      "description": "A short message: nothing found, data unavailable, or a question back to the driver. Never use it to state facts that are not in the data."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Screen",
+      "components": [
+        "Screen"
+      ]
+    },
+    {
+      "name": "Answers",
+      "components": [
+        "StopList",
+        "StopDetail",
+        "Categories",
+        "Notice"
+      ]
+    },
+    {
+      "name": "Parts",
+      "components": [
+        "StopRow",
+        "Category"
+      ]
+    }
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Screen": {
+        "$ref": "#/$defs/Screen"
+      },
+      "StopList": {
+        "$ref": "#/$defs/StopList"
+      },
+      "StopRow": {
+        "$ref": "#/$defs/StopRow"
+      },
+      "StopDetail": {
+        "$ref": "#/$defs/StopDetail"
+      },
+      "Categories": {
+        "$ref": "#/$defs/Categories"
+      },
+      "Category": {
+        "$ref": "#/$defs/Category"
+      },
+      "Notice": {
+        "$ref": "#/$defs/Notice"
+      }
+    },
+    "required": [
+      "Screen",
+      "StopList",
+      "StopRow",
+      "StopDetail",
+      "Categories",
+      "Category",
+      "Notice"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Screen": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StopList"
+              },
+              {
+                "$ref": "#/$defs/StopDetail"
+              },
+              {
+                "$ref": "#/$defs/Categories"
+              },
+              {
+                "$ref": "#/$defs/Notice"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false,
+        "description": "The one car screen you answer with. It holds exactly one answer component."
+      },
+      "StopList": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/StopRow"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "A list of stops, best first. Use for any comparison. The app caps the rows to what is safe for the driver."
+      },
+      "StopRow": {
+        "type": "object",
+        "properties": {
+          "stop": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "string",
+            "enum": [
+              "navigate",
+              "call",
+              "details"
+            ]
+          }
+        },
+        "required": [
+          "stop"
+        ],
+        "additionalProperties": false,
+        "description": "One stop in a list. The app fills in its name, distance, price, rating and source from live data. reason is at most four plain words on why it fits, with no digits (for example \"kids' menu, charger\")."
+      },
+      "StopDetail": {
+        "type": "object",
+        "properties": {
+          "stop": {
+            "type": "string"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "stop"
+        ],
+        "additionalProperties": false,
+        "description": "Full detail for one stop: highlights from its menu or reviews. Only shown when the car is parked; while moving the app shows a short row instead."
+      },
+      "Categories": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Category"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "A grid of stop categories, when the driver's request is too vague to search yet."
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "food",
+              "coffee",
+              "charge",
+              "fuel",
+              "rest",
+              "groceries"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "description": "One tile in a category grid."
+      },
+      "Notice": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A short message: nothing found, data unavailable, or a question back to the driver. Never use it to state facts that are not in the data."
+      }
+    }
+  },
+  "id": "pitstop-car-1"
+}
