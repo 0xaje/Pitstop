@@ -21,7 +21,7 @@ Built for **[Burn The Chat 2026](https://www.burnthechat.com)**, the OpenUI buil
 - [The safety compiler](#the-safety-compiler)
 - [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
-- [Run it](#run-it)
+- [Run it locally](#run-it-locally)
 - [Configuration](#configuration)
 - [Tests](#tests)
 - [Tested on, and honest limits](#tested-on-and-honest-limits)
@@ -166,31 +166,77 @@ docs/        Demo outline and screenshots
 video/       Scripts that built the demo video (fire background, cuts, captions, narration text)
 ```
 
-## Run it
+## Run it locally
 
-**Requirements:** Node 22+, JDK 17+ (Android Studio's bundled JBR works), the Android SDK with the Desktop Head Unit, and an Android phone with Android Auto in developer mode.
+Pitstop isn't hosted online. Everything runs on your own computer, and you can stop at whichever level suits you.
 
-1. **Keys.** Copy the example settings and add your own keys:
-   ```powershell
-   copy .env.example .env   # then set NEBIUS_API_KEY and MONID_API_KEY
-   ```
-2. **Server.**
-   ```powershell
-   cd server; npm install; npm run spec; npm start
-   ```
-3. **App.**
-   ```powershell
-   cd android; .\gradlew :core:test :app:installDebug
+### 1. Just look (nothing to install)
+
+- Watch the demo: https://youtu.be/U3MLqsCnYlI
+- Browse the screenshots in [docs/shots/](docs/shots/).
+- Open [web/index.html](web/index.html) in a browser for the full walkthrough.
+
+### 2. Run the server (no phone, no keys needed)
+
+This shows the whole pipeline (intent, places, OpenUI Lang) answering a question. Needs **Node 22+**.
+
+```bash
+git clone https://github.com/0xaje/Pitstop.git
+cd Pitstop/server
+npm install
+npm run spec
+npm start
+```
+
+The server starts on `http://127.0.0.1:8797`. Then, in a second terminal, ask it something:
+
+```bash
+curl -N -X POST http://127.0.0.1:8797/api/ask -H "content-type: application/json" -d "{\"query\":\"coffee nearby\",\"lat\":7.25,\"lng\":5.19,\"moving\":false,\"rowCap\":6}"
+```
+
+(On Windows, use `curl.exe` in PowerShell.) You'll see the answer stream back: trace steps, the stops, then the OpenUI Lang screen line by line.
+
+Without keys, every place is **labelled sample data** and a simple stand-in writes the OpenUI Lang. To use live places and the real model, add your own keys:
+
+```bash
+cp .env.example .env      # Windows: copy .env.example .env
+# then set NEBIUS_API_KEY (https://tokenfactory.nebius.com)
+# and MONID_API_KEY (https://app.monid.ai/access/api-keys) in .env
+```
+
+Restart the server, and `curl http://127.0.0.1:8797/api/health` shows `places live (Monid)` and the model's name instead of `SAMPLE`.
+
+### 3. Run it on a car screen (phone + laptop)
+
+This is how the demo was recorded. You need:
+- an Android phone (Android 8.0 or later) with Android Auto
+- a USB cable or Wi-Fi debugging
+- **JDK 17+** (Android Studio's bundled JBR works)
+- the **Android SDK** with Platform-Tools (`adb`) and the **Android Auto Desktop Head Unit**. Install it in Android Studio: SDK Manager → SDK Tools → "Android Auto Desktop Head Unit Emulator".
+
+Steps:
+
+1. **Start the server** as in level 2, on the same computer.
+2. **Turn on Android Auto developer mode** on the phone:
+   1. Open Android Auto's settings.
+   2. Tap **Version** ten times.
+   3. In the ⋮ menu, open **Developer settings** and turn on **Unknown sources**.
+3. **Install the app** with the phone connected by `adb`:
+   ```bash
+   cd android
+   ./gradlew :core:test :app:installDebug      # Windows: .\gradlew ...
    adb reverse tcp:8797 tcp:8797
    ```
-4. **Car screen.** On the phone, open Android Auto's developer settings and choose **Start head unit server**. On the laptop:
-   ```powershell
-   adb forward tcp:5277 tcp:5277
-   desktop-head-unit.exe -c config/default_sensors.ini
-   ```
-   The sensors config gives the head unit a speed and compass, so driving can be tested.
-
-**Without keys,** Pitstop still runs end to end on labelled sample data. Every sample stop is marked, the car titles the screen "Sample data", and the evidence log says which step was a stand-in. Sample data is never presented as live.
+   `adb reverse` lets the phone reach the server on your computer as `127.0.0.1:8797`.
+4. **Open the car screen.**
+   1. In Android Auto's ⋮ menu on the phone, choose **Start head unit server**.
+   2. On the computer, run the following from the SDK's `extras/google/auto` folder:
+      ```bash
+      adb forward tcp:5277 tcp:5277
+      desktop-head-unit -c config/default_sensors.ini
+      ```
+   The sensors config gives the head unit a speed and compass, so you can test driving. Type `speed 15` in the head unit's console to "drive", and `speed 0` to park.
+5. **Open Pitstop** from the car screen's app list. The phone's Pitstop app shows the evidence log, the spend, and the labelled drive simulation.
 
 ## Configuration
 
